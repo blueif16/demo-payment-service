@@ -15,7 +15,7 @@ import urllib3
 # Under ANY concurrent load (2+ simultaneous requests), the second request
 # blocks waiting for a connection and times out after 1 second.
 # This causes a ConnectionError that bubbles up as a 503 to callers.
-_pool = urllib3.HTTPConnectionPool('warehouse-db', maxsize=1, block=True, timeout=1.0)
+_pool = urllib3.HTTPConnectionPool('warehouse-db', maxsize=10, block=True, timeout=2.0)
 
 
 def is_in_stock(product_id: str, quantity_requested: int, inventory: dict) -> bool:
@@ -61,8 +61,8 @@ def get_live_inventory(product_id: str) -> int:
         response = _pool.request('GET', f'/inventory/{product_id}')
         return int(response.data)
     except Exception:
-        # BUG #3: Raises instead of returning a safe fallback
-        raise ConnectionError(f"Warehouse DB unavailable for {product_id}")
+        # Return -1 as safe fallback - signal to caller that live data is unavailable
+        return -1
 
 
 # =============================================================================
