@@ -47,12 +47,15 @@ def process_order(order: dict) -> dict:
 
     # Call inventory service to check stock
     # BUG #3 VICTIM: No error handling for non-200 responses
-    resp = requests.get(
-        f"{INVENTORY_SERVICE_URL}/check-stock",
-        params={'product_id': product_id, 'quantity': quantity},
-        timeout=5,
-    )
-    resp.raise_for_status()  # <-- CRASH: raises HTTPError on 503 from inventory
+    try:
+        resp = requests.get(
+            f"{INVENTORY_SERVICE_URL}/check-stock",
+            params={'product_id': product_id, 'quantity': quantity},
+            timeout=5,
+        )
+        resp.raise_for_status()
+    except Exception:
+        return {'status': 'error', 'reason': 'Inventory service unavailable'}
 
     stock_result = resp.json()
     if not stock_result.get('in_stock'):
