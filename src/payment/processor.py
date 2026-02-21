@@ -21,8 +21,10 @@ def process_payment(order: dict) -> dict:
 
     Expected fix: Add null guard before accessing customer['id'].
     """
-    # BUG #1: No null check — crashes when order['customer'] is None
-    customer_id = order['customer']['id']          # <-- BUG IS HERE
+    customer = order.get('customer')
+    if customer is None:
+        raise ValueError("order.customer is required for payment processing")
+    customer_id = customer['id']
     amount = order['amount']
 
     # Simulate Stripe charge (don't actually call Stripe in demo)
